@@ -1650,7 +1650,8 @@ img{
 
 <script>
 const PDF_DOWNLOAD_URL = "https://drive.google.com/file/d/1h_okTC0fEF2ZgVvEdcmqdYAj88YRQ3I5/view?usp=drive_link";
-const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwUd3Skno4uRR_HTWBnXkBN1QHOVUSaSgmJiP2jD1ZmVh5AmfesW47D63eQvgjX5dNz/exec";
+const LEADS_API_URL = "https://donukgelsin.com/api/integrations/leads";
+const LEADS_API_TOKEN = "w21jYaP_vkAibYL97F8Z4dudo0_LsCIeFL6Qs00izR0";
 const WHATSAPP_NUMBER = "905382191441";
 
 const form = document.getElementById("leadForm");
@@ -1717,25 +1718,31 @@ function saveLead(lead){
   }
 }
 
-function sendLeadToGoogleSheet(lead){
-  if(!GOOGLE_SHEET_WEB_APP_URL) return;
+function sendLeadToAPI(lead){
+  const digits = onlyLocalDigits(lead.phone);
+  const payload = {
+    externalId: "lead_" + Date.now(),
+    provider: "organic",
+    campaign: "Ücretsiz Rehber LP",
+    pageName: window.location.hostname,
+    pageUrl: window.location.href,
+    fullName: lead.businessName,
+    phone: "0" + digits,
+    businessName: lead.businessName,
+    country: "tr"
+  };
 
-  try{
-    fetch(GOOGLE_SHEET_WEB_APP_URL, {
-      method: "POST",
-      mode: "no-cors",
-      keepalive: true,
-      body: JSON.stringify({
-        businessName: lead.businessName,
-        phone: lead.phone,
-        createdAt: lead.createdAt
-      })
-    }).catch(function(error){
-      console.warn("Google Sheets kaydı gönderilemedi:", error);
-    });
-  }catch(error){
-    console.warn("Google Sheets kaydı başlatılamadı:", error);
-  }
+  fetch(LEADS_API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Lead-Token": LEADS_API_TOKEN
+    },
+    keepalive: true,
+    body: JSON.stringify(payload)
+  }).catch(function(error){
+    console.warn("Lead API kaydı gönderilemedi:", error);
+  });
 }
 
 if(phoneInput){
@@ -1800,7 +1807,7 @@ if(form){
     };
 
     saveLead(lead);
-    sendLeadToGoogleSheet(lead);
+    sendLeadToAPI(lead);
     updateWhatsappLink(businessName);
 
     submitBtn.disabled = true;
